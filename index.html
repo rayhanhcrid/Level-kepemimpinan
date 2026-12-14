@@ -116,7 +116,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 <section class="band" id="homeLevels" style="padding-top:0"><div class="wrap">
   <div class="sec-h"><h2>5 Level Kepemimpinan</h2><p>Setiap level dibangun di atas level sebelumnya. Kepemimpinan Anda setinggi level terendah yang sudah Anda kuasai.</p></div>
   <div class="levels" id="lvList"></div>
-  <p class="note">Cara membaca skor: sebuah level dianggap <b>dikuasai</b> jika minimal 8 dari 10 pernyataan ditandai. Level Anda adalah level tertinggi yang dikuasai secara berurutan mulai dari Level 1.</p>
+  <p class="note">Cara membaca skor: mulai dari Level 1. Jika minimal <b>8 dari 10</b> pernyataan ditandai, Anda lanjut ke level berikutnya. Jika kurang dari 8, Anda <b>berhenti di level itu</b>, dan itulah level kepemimpinan Anda saat ini.</p>
 </div></section>
 </main>
 
@@ -352,8 +352,8 @@ function drawStairs(){const g=$('#stairG');if(!g)return;
 function drawLevels(){const el=$('#lvList');if(!el)return;el.innerHTML=LV.map(l=>`<div class="lvrow"><div class="num" style="background:${l.c}">${l.n}</div><div class="bd"><div><h3>${esc(l.en)}</h3><p class="idn">${esc(l.name)} &middot; ${esc(l.kEn)} / ${esc(l.key)}</p></div><p class="d">${esc(l.d)}</p><p class="why">${esc(l.why)}</p></div></div>`).join('')}
 
 function counts(a){const c=[0,0,0,0,0];for(let i=0;i<50;i++)if(a[i]==='1'||a[i]===1||a[i]===true)c[Math.floor(i/10)]++;return c}
-function levelOf(c){let k=0;while(k<5&&c[k]>=TH)k++;return{k,lv:Math.max(1,k)}}
-function lvLabel(r){return r.k===0?'Fondasi Level 1 masih dibangun':`Level ${r.k} dikuasai`}
+function levelOf(c){let k=0;while(k<5&&c[k]>=TH)k++;return{k,lv:Math.min(5,k+1)}}
+function lvLabel(r){return r.k>=5?'Kelima level lolos (8+)':`Skor di bawah 8, berhenti di level ini`}
 const ratingsFor=id=>R.filter(r=>r.target===id&&P[r.rater]);
 const ratingsBy=id=>R.filter(r=>r.rater===id);
 function peerCounts(rs){const c=[0,0,0,0,0];rs.forEach(r=>counts(r.ans).forEach((v,i)=>c[i]+=v));return c.map(v=>rs.length?v/rs.length:0)}
