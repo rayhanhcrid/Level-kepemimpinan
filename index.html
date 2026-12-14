@@ -348,8 +348,8 @@ const saveMe=id=>{me=id;try{id?localStorage.setItem('lsa_me',id):localStorage.re
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),3200)}
 
 function drawStairs(){const g=$('#stairG');if(!g)return;
-  g.innerHTML=LV.map((l,i)=>`<div class="sx" style="--i:${i}"><b>${l.n}</b><strong>${esc(l.en)}</strong><span>${esc(l.name)} &middot; ${esc(l.key)}</span></div>`).join('')}
-function drawLevels(){const el=$('#lvList');if(!el)return;el.innerHTML=LV.map(l=>`<div class="lvrow"><div class="num" style="background:${l.c}">${l.n}</div><div class="bd"><div><h3>${esc(l.en)}</h3><p class="idn">${esc(l.name)} &middot; ${esc(l.kEn)} / ${esc(l.key)}</p></div><p class="d">${esc(l.d)}</p><p class="why">${esc(l.why)}</p></div></div>`).join('')}
+  g.innerHTML=LV.map((l,i)=>`<div class="sx" style="--i:${i}"><b>${l.n}</b><strong>${esc(l.en)}</strong><span>${esc(l.name)}</span></div>`).join('')}
+function drawLevels(){const el=$('#lvList');if(!el)return;el.innerHTML=LV.map(l=>`<div class="lvrow"><div class="num" style="background:${l.c}">${l.n}</div><div class="bd"><div><h3>${esc(l.en)}</h3><p class="idn">${esc(l.name)}</p></div><p class="d">${esc(l.d)}</p><p class="why">${esc(l.why)}</p></div></div>`).join('')}
 
 function counts(a){const c=[0,0,0,0,0];for(let i=0;i<50;i++)if(a[i]==='1'||a[i]===1||a[i]===true)c[Math.floor(i/10)]++;return c}
 function levelOf(c){let k=0;while(k<5&&c[k]>=TH)k++;return{k,lv:Math.min(5,k+1)}}
