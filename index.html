@@ -331,8 +331,8 @@ const PEER=[
    alter publication supabase_realtime add table participants, ratings;
    ===================================================================== */
 const CONFIG={
-  SUPABASE_URL:'',
-  SUPABASE_ANON_KEY:'',
+  SUPABASE_URL:'https://xapvrcotgffdcadambri.supabase.co',
+  SUPABASE_ANON_KEY:'sb_publishable_dvo3rTleRQXo68w37D2glQ_4CS0-NZK',
   ADMIN_PIN:'2468'
 };
 const NEED=2, TH=8;
@@ -363,7 +363,7 @@ function header(){
   const w=$('#who'),p=me&&P[me];
   w.innerHTML=p?`<b>${esc(p.name)}</b><button class="link" id="outBtn" style="padding:0">Keluar</button>`:'';
   const o=$('#outBtn');if(o)o.onclick=()=>{saveMe(null);go('home')};
-  $('#adminBtn').hidden=!canEdit;
+  $('#adminBtn').hidden=!(canEdit||MODE==='supabase');
 }
 function go(v,arg){view=v;window.scrollTo({top:0});render(arg)}
 function render(arg){
@@ -382,7 +382,7 @@ function refresh(){const f=first&&loaded;if(loaded)first=false;
   header()}
 
 app.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();const v=b.dataset.go;if(v==='register'&&b.textContent.startsWith('Bukan'))saveMe(null);go(v)}});
-$('#adminBtn').onclick=()=>go('admin');
+$('#adminBtn').onclick=()=>go(canEdit?'admin':'adminLogin');
 
 /* ---------- register ---------- */
 function vRegister(){
@@ -572,18 +572,19 @@ function vAdmin(){
 }
 
 function supaDB(sb){
+  const T={participants:'lsa_participants',ratings:'lsa_ratings'};
   const cache={participants:{},ratings:{}},subs={participants:[],ratings:[]};
   const snap=c=>({metadata:{fromCache:false},docs:Object.values(cache[c]).map(v=>({id:v.id,data:()=>v}))});
   const emit=c=>subs[c].forEach(f=>f(snap(c)));
-  const load=async c=>{const{data,error}=await sb.from(c).select('id,data');if(error)throw error;const n={};data.forEach(r=>n[r.id]={...r.data,id:r.id});cache[c]=n;emit(c)};
+  const load=async c=>{const{data,error}=await sb.from(T[c]).select('id,data');if(error)throw error;const n={};data.forEach(r=>n[r.id]={...r.data,id:r.id});cache[c]=n;emit(c)};
   return{
     collection:c=>({onSnapshot(f,ef){subs[c].push(f);load(c).catch(e=>ef&&ef(e));
-      sb.channel('live-'+c).on('postgres_changes',{event:'*',schema:'public',table:c},()=>load(c).catch(()=>{})).subscribe();
+      sb.channel('live-'+c).on('postgres_changes',{event:'*',schema:'public',table:T[c]},()=>load(c).catch(()=>{})).subscribe();
       setInterval(()=>load(c).catch(()=>{}),20000);return()=>{}}}),
     doc:p=>{const[c,id]=p.split('/');return{
-      set:async v=>{const{error}=await sb.from(c).upsert({id,data:v,updated_at:new Date().toISOString()});if(error)throw error;cache[c][id]={...v,id};emit(c)},
-      update:async v=>{const d={...(cache[c][id]||{}),...v};delete d.id;const{error}=await sb.from(c).upsert({id,data:d,updated_at:new Date().toISOString()});if(error)throw error;cache[c][id]={...d,id};emit(c)},
-      delete:async()=>{const{error}=await sb.from(c).delete().eq('id',id);if(error)throw error;delete cache[c][id];emit(c)}}}
+      set:async v=>{const{error}=await sb.from(T[c]).upsert({id,data:v,updated_at:new Date().toISOString()});if(error)throw error;cache[c][id]={...v,id};emit(c)},
+      update:async v=>{const d={...(cache[c][id]||{}),...v};delete d.id;const{error}=await sb.from(T[c]).upsert({id,data:d,updated_at:new Date().toISOString()});if(error)throw error;cache[c][id]={...d,id};emit(c)},
+      delete:async()=>{const{error}=await sb.from(T[c]).delete().eq('id',id);if(error)throw error;delete cache[c][id];emit(c)}}}
   };
 }
 const loadScript=src=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
@@ -593,7 +594,7 @@ render();
 (async()=>{
   const timer=setTimeout(()=>{if(!loaded){offline=true;render()}},12000);
   if(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_ANON_KEY){
-    MODE='supabase';
+    MODE='supabase';header();
     try{sessionStorage.getItem('lsa_admin')==='1'&&(canEdit=true)}catch(e){}
     try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');db=supaDB(window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY))}
     catch(e){clearTimeout(timer);offline=true;render();return}
