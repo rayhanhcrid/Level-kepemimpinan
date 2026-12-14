@@ -479,9 +479,11 @@ function vPick(){
 }
 /* ---------- report ---------- */
 function stairSVG(a,b){
-  let s='';LV.forEach((l,i)=>{const w=100,x=10+i*106,h=40+i*36,y=250-h;s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${l.c}" opacity=".9"/><text x="${x+12}" y="${y+30}" fill="#fff" font-size="22" font-weight="800">${l.n}</text>`});
+  let s='';LV.forEach((l,i)=>{const w=100,x=10+i*106,h=40+i*36,y=250-h;s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${l.c}" opacity=".9"/><text x="${x+12}" y="${y+30}" fill="#fff" font-size="22" font-weight="800">${l.n}</text>`;
+    const en=l.en.length>12?l.en.split(' '):[l.en],cx=x+w/2;
+    s+=en.map((t,j)=>`<text x="${cx}" y="${272+j*16}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${esc(t)}</text>`).join('')+`<text x="${cx}" y="${272+en.length*16+2}" text-anchor="middle" fill="#9fc9dc" font-size="13" font-weight="600">${esc(l.name)}</text>`});
   const pin=(lv,lab,col,dx)=>{const i=lv-1,x=10+i*106+dx,y=250-(40+i*36)-12;return`<g><line x1="${x}" y1="${y}" x2="${x}" y2="${y-34}" stroke="${col}" stroke-width="2"/><rect x="${x-34}" y="${y-62}" width="68" height="28" rx="14" fill="${col}"/><text x="${x}" y="${y-43}" text-anchor="middle" fill="#06202e" font-size="13" font-weight="800">${lab}</text><circle cx="${x}" cy="${y}" r="5" fill="${col}"/></g>`};
-  return`<svg viewBox="0 -70 540 330" style="width:100%;height:auto" role="img" aria-label="Posisi level menurut Anda dan menurut rekan">${s}${pin(a,'Saya','#7fd0f2',a===b?32:50)}${pin(b,'Rekan','#5fd68b',a===b?72:50)}</svg>`;
+  return`<svg viewBox="0 -70 540 384" style="width:100%;height:auto" role="img" aria-label="Posisi level menurut Anda dan menurut rekan">${s}${pin(a,'Saya','#7fd0f2',a===b?32:50)}${pin(b,'Rekan','#5fd68b',a===b?72:50)}</svg>`;
 }
 function vReport(){
   const p=me&&P[me];if(!p){go('home');return}
