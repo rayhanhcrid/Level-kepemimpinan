@@ -162,6 +162,7 @@ textarea.in{min-height:110px;resize:vertical}
 .st:hover{border-color:var(--teal)}
 .st .ck{width:30px;height:30px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;transition:all .2s;color:transparent;font-weight:800}
 .st .no{font-size:13px;font-weight:700;color:var(--mute);display:block;margin-bottom:2px}
+.ans-lv{display:grid;gap:12px;margin-top:22px}.ans-lv details{border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}.ans-lv summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 20px;cursor:pointer;font-weight:700;list-style:none}.ans-lv summary::-webkit-details-marker{display:none}.ans-lv summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--mute)}.ans-lv details[open] summary::after{content:"\2212"}.ans-lv summary small{font-weight:600;color:var(--mute)}.ans-lv .sts{padding:0 16px 16px}.ans-lv .st{cursor:default}.ans-lv .st:hover{transform:none}.av-sec{margin-top:40px}.av-sec h3{font-size:22px}.av-fb{margin-top:12px;padding:16px 20px;border-radius:16px;background:var(--soft);border:1px solid var(--line)}.av-fb b{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}.av-fb p+b{margin-top:12px}
 .st[aria-pressed=true]{border-color:var(--teal);background:var(--soft)}
 .st[aria-pressed=true] .ck{background:var(--teal);border-color:var(--teal);color:#fff;transform:scale(1.05)}
 .qf{position:sticky;bottom:0;margin-top:22px;padding:16px 0;background:linear-gradient(transparent,var(--bg) 30%);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
@@ -351,8 +352,8 @@ function render(arg){
   if(view==='home'){app.innerHTML=homeHTML;drawStairs();drawLevels();const p=me&&P[me];
     if(p){$('#heroCta').innerHTML=`<button class="btn" data-go="hub">Lanjutkan sebagai ${esc(p.name.split(' ')[0])}</button><button class="btn ghost" data-go="register">Bukan saya</button>`}
     return}
-  if(!loaded&&['hub','pick','report','admin','login'].includes(view)){app.innerHTML=offline?offlineHTML():'<div class="loading"><span class="spin"></span>Memuat data peserta…</div>';return}
-  ({adminLogin:vAdminLogin,register:vRegister,login:vLogin,quiz:vQuiz,hub:vHub,pick:vPick,report:vReport,admin:vAdmin}[view]||(()=>{}))(arg);
+  if(!loaded&&['hub','pick','report','admin','login','answers'].includes(view)){app.innerHTML=offline?offlineHTML():'<div class="loading"><span class="spin"></span>Memuat data peserta…</div>';return}
+  ({adminLogin:vAdminLogin,register:vRegister,login:vLogin,quiz:vQuiz,hub:vHub,pick:vPick,report:vReport,admin:vAdmin,answers:vAnswers}[view]||(()=>{}))(arg);
 }
 const offlineHTML=()=>`<div class="wrap view"><div class="panel"><h2>Belum terhubung</h2><p class="sub">${MODE==='supabase'?'Database tidak bisa dihubungi. Periksa koneksi internet Anda, lalu coba lagi.':MODE==='none'?'Database belum diatur. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian CONFIG pada file ini.':'Halaman ini perlu dibuka di claude.ai dalam keadaan masuk (login), dan Anda perlu akses sebagai kontributor agar jawaban tersimpan.'} Hubungi fasilitator bila pesan ini terus muncul.</p><button class="btn" onclick="location.reload()">Coba lagi</button></div></div>`;
 let first=true;
@@ -456,7 +457,7 @@ function vHub(){
   const dots=(n)=>`<div class="dots">${[0,1].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
   app.innerHTML=`<section class="hub-h"><div class="wrap" style="padding-bottom:28px"><span class="pill g">Asesmen diri selesai</span><h1>Halo, ${esc(p.name.split(' ')[0])}.</h1><p>Lanjutkan perjalanan Anda. Halaman ini diperbarui otomatis saat rekan mengirim penilaian.</p></div></section>
   <div class="wrap" style="padding-bottom:70px"><div class="cards">
-   <div class="cd"><span class="k">Langkah 1 &middot; Asesmen diri</span><div class="big ok">&#10003;</div><p>Terkirim. Hasilnya akan dibandingkan dengan penilaian rekan di laporan.</p><span class="pill">${esc(p.role||'Peserta')}</span></div>
+   <div class="cd"><span class="k">Langkah 1 &middot; Asesmen diri</span><div class="big ok">&#10003;</div><p>Terkirim. Hasilnya akan dibandingkan dengan penilaian rekan di laporan.</p><span class="pill">${esc(p.role||'Peserta')}</span><button class="btn ghost sm" data-go="answers" style="margin-top:14px">Lihat jawaban saya</button></div>
    <div class="cd"><span class="k">Langkah 2 &middot; Nilai rekan</span><div class="big">${Math.min(giv.length,NEED)}<small> / ${NEED}</small></div>${dots(giv.length)}<p>${giv.length?'Sudah dinilai: '+giv.map(r=>esc(P[r.target]?.name||'peserta')).join(', ')+(giv.length<NEED?'. Anda boleh menilai satu rekan lagi (opsional).':''):'Nilai minimal satu rekan dalam kelompok Anda (maksimal dua).'}</p>
     ${giv.length>=MIN_GIVE?`<span class="pill g">Tugas menilai selesai</span>`:''}${giv.length<NEED?`<button class="btn ${giv.length>=MIN_GIVE?'ghost':'teal'} sm" data-go="pick">${giv.length?'Nilai rekan lain (opsional)':'Pilih rekan untuk dinilai'}</button>`:''}</div>
    <div class="cd"><span class="k">Langkah 3 &middot; Penilaian dari rekan</span><div class="big">${Math.min(rec.length,NEED)}<small> / ${NEED}</small></div>${dots(rec.length)}<p>${full?'Semua penilaian sudah masuk. Laporan Anda siap.':done?'Laporan Anda sudah bisa dibuka. Jika rekan kedua menilai, laporan akan diperbarui otomatis.':'Menunggu minimal 1 rekan menilai Anda.'}</p>
@@ -476,6 +477,20 @@ function vPick(){
     $('#pl').innerHTML=f.length?`<div class="plist">${f.map(p=>`<button class="pc" data-id="${esc(p.id)}"><span class="av">${esc(ini(p.name))}</span><span><b>${esc(p.name)}</b><span>${esc(p.role||'Peserta')}</span></span></button>`).join('')}</div>`:`<div class="empty">${list.length?'Tidak ada nama yang cocok.':'Belum ada rekan lain yang menyelesaikan asesmen diri. Halaman ini akan terisi otomatis.'}</div>`;
     $('#pl').querySelectorAll('.pc').forEach(b=>b.onclick=()=>{Q={mode:'peer',target:b.dataset.id,step:0,ans:Array(50).fill(0)};go('quiz')})};
   $('#sq').oninput=draw;draw();
+}
+/* ---------- answers (read-only) ---------- */
+function vAnswers(){
+  const p=me&&P[me];if(!p){go('home');return}
+  const lvBlocks=(str,items)=>LV.map((l,i)=>{const a=String(str||'').slice(i*10,i*10+10),skip=a[0]==='2',n=[...a].filter(c=>c==='1').length;
+    return`<details><summary>Level ${l.n} &middot; ${esc(l.en)} <small>${esc(l.name)}</small><span class="pill ${skip?'':n>=TH?'g':''}">${skip?'Tidak sampai ke level ini':n+' dari 10 ditandai'}</span></summary>
+    ${skip?'<p class="none" style="padding:0 20px 18px">Asesmen berhenti sebelum level ini karena level sebelumnya kurang dari '+TH+'.</p>':`<div class="sts">${items[i].map((t,j)=>`<div class="st" aria-pressed="${a[j]==='1'}"><span class="ck">&#10003;</span><span><span class="no">Pernyataan ${j+1} &middot; ${a[j]==='1'?'Ditandai':'Tidak ditandai'}</span>${esc(t)}</span></div>`).join('')}</div>`}</details>`}).join('');
+  const giv=ratingsBy(me);
+  app.innerHTML=`<div class="wrap view"><button class="back" data-go="hub">&larr; Kembali</button><h2>Jawaban saya</h2>
+  <p class="sub" style="color:var(--mute);margin-top:8px">Jawaban yang sudah terkirim hanya bisa dilihat, tidak bisa diubah. Klik tiap level untuk melihat pernyataannya.</p>
+  <div class="av-sec"><h3>Asesmen diri</h3><div class="ans-lv">${lvBlocks(p.self,SELF)}</div></div>
+  ${giv.map(r=>`<div class="av-sec"><h3>Penilaian saya untuk ${esc(P[r.target]?.name||'peserta')}</h3><div class="ans-lv">${lvBlocks(r.ans,PEER)}</div>
+    ${r.good||r.grow?`<div class="av-fb">${r.good?`<b>Hal yang paling saya hargai</b><p>${esc(r.good)}</p>`:''}${r.grow?`<b>Satu hal agar naik level</b><p>${esc(r.grow)}</p>`:''}</div>`:''}</div>`).join('')}
+  <div class="row" style="margin-top:32px"><button class="btn ghost" data-go="hub">Kembali</button></div></div>`;
 }
 /* ---------- report ---------- */
 function stairSVG(a,b){
@@ -528,7 +543,7 @@ function vReport(){
 
    <section class="sec" style="border:0"><h2>Komitmen aksi</h2><p class="sub">Pilih satu perilaku dari fokus pertumbuhan dan tulis tindakan konkret yang akan Anda lakukan. Tersimpan di laporan Anda.</p>
     <textarea class="in" id="cmt" maxlength="800" placeholder="Contoh: Saya akan ngobrol empat mata dengan setiap anggota tim untuk memahami harapan dan impian mereka.">${esc(p.commit||'')}</textarea>
-    <div class="row"><button class="btn" id="svc">Simpan komitmen</button><button class="btn ghost" id="cpy">Salin ringkasan</button><button class="btn ghost" data-go="hub">Kembali</button></div>
+    <div class="row"><button class="btn" id="svc">Simpan komitmen</button><button class="btn ghost" id="cpy">Salin ringkasan</button><button class="btn ghost" data-go="answers">Lihat jawaban saya</button><button class="btn ghost" data-go="hub">Kembali</button></div>
    </section>
   </div></div>`;
   requestAnimationFrame(()=>setTimeout(()=>app.querySelectorAll('[data-w]').forEach(i=>i.style.width=i.dataset.w+'%'),60));
