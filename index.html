@@ -436,29 +436,36 @@ function vQuiz(){
     const ins=peer?`Tandai pernyataan yang sesuai dengan apa yang Anda lihat dari <b>${esc(nm)}</b> sebagai rekan kerja. Jika belum pernah melihatnya atau tidak yakin, biarkan tanpa tanda.`:'Tandai pernyataan yang sesuai dengan keadaan Anda. Jawab dengan intuisi, tanpa terlalu banyak berpikir. Setelah lanjut ke level berikutnya, jawaban tidak bisa diubah.';
     body=`<div class="qh"><span class="lv">Level ${l.n} &middot; ${esc(l.en)}</span><span class="why">${esc(l.name)} &middot; ${esc(l.why)}</span></div><p class="qi">${ins}</p><div class="bar"><i style="width:${pct}%"></i></div>
     <div class="sts">${items[Q.step].map((t,i)=>{const k=Q.step*10+i;return`<button class="st" data-k="${k}" aria-pressed="${Q.ans[k]?'true':'false'}"><span class="ck">&#10003;</span><span><span class="no">Pernyataan ${i+1}</span>${esc(t)}</span></button>`}).join('')}</div>
-    <div class="qf"><span class="cnt" id="cn"></span><button class="btn" id="nx">${!peer&&Q.step===4?'Kirim asesmen diri':'Lanjut ke '+(Q.step===4?'masukan terbuka':'Level '+(Q.step+2))} &rarr;</button></div>`}
+    <div class="qf"><span class="cnt" id="cn"></span><button class="btn" id="nx"></button></div>`}
   app.innerHTML=`<div class="wrap view"><div class="qz">${rail}<section>${body}</section></div></div>`;
-  const upd=()=>{const c=$('#cn');if(c){const n=Q.ans.slice(Q.step*10,Q.step*10+10).filter(Boolean).length;c.innerHTML=`${n} dari 10 <span>ditandai</span>`}};upd();
+  const cnt=()=>Q.ans.slice(Q.step*10,Q.step*10+10).filter(Boolean).length;
+  const stop=()=>!extra&&Q.step<4&&cnt()<TH;
+  const upd=()=>{const c=$('#cn');if(!c||extra)return;const n=cnt(),end=Q.step===4||n<TH;
+    c.innerHTML=`${n} dari 10 <span>ditandai</span>`+(Q.step<4?(n<TH?`<br><span>Kurang dari ${TH}: asesmen berhenti di Level ${Q.step+1}</span>`:`<br><span>Minimal ${TH} tercapai: lanjut ke Level ${Q.step+2}</span>`):'');
+    $('#nx').innerHTML=(end?(peer?'Lanjut ke masukan terbuka':'Kirim asesmen diri'):'Lanjut ke Level '+(Q.step+2))+' &rarr;'};upd();
   app.querySelectorAll('.st').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;Q.ans[k]=Q.ans[k]?0:1;b.setAttribute('aria-pressed',Q.ans[k]?'true':'false');upd()});
   $('#nx').onclick=async()=>{
     if(extra){Q.good=$('#g1').value.trim();Q.grow=$('#g2').value.trim();return submitPeer()}
+    if(stop()){Q.stopAt=Q.step;if(!peer)return submitSelf();Q.step=5;render();window.scrollTo({top:0});return}
+    Q.stopAt=null;
     if(Q.step===4&&!peer)return submitSelf();
     Q.step++;render();window.scrollTo({top:0});
   };
 }
+const ansStr=()=>Q.ans.map((v,i)=>Q.stopAt!=null&&i>=(Q.stopAt+1)*10?2:(v?1:0)).join('');
 async function submitSelf(){
   const b=$('#nx');b.disabled=true;b.textContent='Menyimpan…';
   if(!db){toast(MODE==='none'?'Database belum diatur oleh fasilitator.':'Belum terhubung ke database. Coba muat ulang halaman.');b.disabled=false;b.textContent='Kirim asesmen diri';return}
   if(Object.values(P).some(p=>p.name.toLowerCase()===pending.name.toLowerCase())){toast('Nama sudah terdaftar oleh orang lain.');b.disabled=false;return}
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const doc={id,name:pending.name,role:pending.role,pin:await hash(id+':'+pending.pin),self:Q.ans.join(''),at:Date.now()};
+  const doc={id,name:pending.name,role:pending.role,pin:await hash(id+':'+pending.pin),self:ansStr(),at:Date.now()};
   try{await db.doc('participants/'+id).set(doc);P[id]=doc;saveMe(id);Q=null;pending=null;toast('Asesmen diri terkirim. Nama Anda kini bisa dipilih rekan.');go('hub')}
   catch(e){toast('Gagal menyimpan. Pastikan Anda punya akses kontributor, lalu coba lagi.');b.disabled=false;b.textContent='Kirim asesmen diri'}
 }
 async function submitPeer(){
   const b=$('#nx');b.disabled=true;b.textContent='Menyimpan…';
   const id=me+'__'+Q.target;
-  const doc={id,rater:me,target:Q.target,ans:Q.ans.join(''),good:Q.good||'',grow:Q.grow||'',at:Date.now()};
+  const doc={id,rater:me,target:Q.target,ans:ansStr(),good:Q.good||'',grow:Q.grow||'',at:Date.now()};
   try{await db.doc('ratings/'+id).set(doc);if(!R.some(r=>r.id===id))R.push(doc);const n=P[Q.target]?.name||'rekan';Q=null;toast('Penilaian untuk '+n+' terkirim. Terima kasih!');go('hub')}
   catch(e){toast('Gagal menyimpan. Coba lagi.');b.disabled=false;b.textContent='Kirim penilaian'}
 }
@@ -503,9 +510,9 @@ function vReport(){
   const d=sl.k-pl.k;
   const gapT=d>0?`Anda menilai diri <b>${d} level lebih tinggi</b> daripada pandangan rekan. Ini sinyal untuk mencari bukti nyata di mata orang lain.`:d<0?`Rekan melihat Anda <b>${-d} level lebih tinggi</b> daripada penilaian Anda sendiri. Pengaruh Anda mungkin lebih besar dari yang Anda sadari.`:`Pandangan Anda <b>sejalan</b> dengan pandangan rekan. Kesadaran diri yang baik adalah modal kepemimpinan.`;
   const focusN=Math.min(5,Math.min(sl.k,pl.k)+1),F=LV[focusN-1];
-  const fr=i=>rs.filter(r=>r.ans[i]==='1').length/rs.length;
+  const seen=i=>rs.filter(r=>r.ans[i]!=='2'),fr=i=>{const v=seen(i);return v.length?v.filter(r=>r.ans[i]==='1').length/v.length:0};
   const blind=[],hidden=[],strong=[];
-  for(let i=0;i<50;i++){const s=p.self[i]==='1',f=fr(i),it={i,lv:Math.floor(i/10)+1,t:PEER[Math.floor(i/10)][i%10]};
+  for(let i=0;i<50;i++){if(p.self[i]==='2'||!seen(i).length)continue;const s=p.self[i]==='1',f=fr(i),it={i,lv:Math.floor(i/10)+1,t:PEER[Math.floor(i/10)][i%10]};
     if(s&&f===0)blind.push(it);else if(!s&&f>=.5)hidden.push(it);else if(s&&f>=1)strong.push(it)}
   const li=(a,n)=>a.length?`<ul>${a.slice(0,n).map(x=>`<li><small>Level ${x.lv} &middot; ${esc(LV[x.lv-1].en)}</small>${esc(x.t)}</li>`).join('')}</ul>${a.length>n?`<p class="none" style="margin-top:10px">+${a.length-n} pernyataan lain</p>`:''}`:'<p class="none">Tidak ada pernyataan di kategori ini.</p>';
   const goods=rs.map(r=>r.good).filter(Boolean),grows=rs.map(r=>r.grow).filter(Boolean),L='ABCDEFGH';
