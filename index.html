@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leadership Synergy Assessment</title>
-<meta name="claude:search" content="Kuesioner web asesmen 5 Level Kepemimpinan John C. Maxwell untuk pelatihan Leadership Synergy. Peserta menilai diri sendiri, lalu menilai dua rekan sejawat, kemudian membuka laporan yang membandingkan level menurut diri sendiri dan menurut rekan. Tampilan biru tua dengan ilustrasi tangga lima level, mirip asesmen 360 derajat.">
+<meta name="claude:search" content="Kuesioner web asesmen 5 Level Kepemimpinan John C. Maxwell untuk pelatihan Leadership Synergy. Peserta menilai diri sendiri, lalu menilai satu atau dua rekan sejawat, kemudian membuka laporan yang membandingkan level menurut diri sendiri dan menurut rekan. Tampilan biru tua dengan ilustrasi tangga lima level, mirip asesmen 360 derajat.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@ button,input,textarea,select{font:inherit;color:inherit}
   <div>
     <span class="kick"><i></i>Leadership Synergy: Strengthening Trust, Collaboration, and Team Alignment</span>
     <h1>Di level mana kepemimpinan Anda hari ini?</h1>
-    <p class="lead">Asesmen <b>5 Level Kepemimpinan John C. Maxwell</b> dalam format 360 sederhana: Anda menilai diri sendiri, dua rekan sejawat menilai Anda, lalu laporan menunjukkan di mana persepsi Anda dan persepsi mereka bertemu.</p>
+    <p class="lead">Asesmen <b>5 Level Kepemimpinan John C. Maxwell</b> dalam format 360 sederhana: Anda menilai diri sendiri, satu atau dua rekan sejawat menilai Anda, lalu laporan menunjukkan di mana persepsi Anda dan persepsi mereka bertemu.</p>
     <div class="cta" id="heroCta"><button class="btn" data-go="register">Mulai asesmen diri</button><button class="btn ghost" data-go="login">Saya sudah mengisi</button></div>
     <p class="quote">"Leadership is influence. Nothing more, nothing less." <b>John C. Maxwell</b></p>
   </div>
@@ -109,8 +109,8 @@ button,input,textarea,select{font:inherit;color:inherit}
   <div class="sec-h"><h2>Tiga langkah menuju laporan Anda</h2><p>Nama Anda baru muncul di daftar penilaian setelah asesmen diri terkirim. Kelompok bertiga diatur oleh fasilitator di kelas.</p></div>
   <div class="journey">
     <div class="jr"><div class="n">1</div><h3>Nilai diri sendiri</h3><p>50 pernyataan dari instrumen Maxwell, 10 per level. Tandai yang sesuai dengan keadaan Anda, gunakan intuisi.</p></div>
-    <div class="jr"><div class="n">2</div><h3>Nilai dua rekan</h3><p>Pilih nama dua rekan di kelompok Anda, lalu nilai kepemimpinan mereka dari sudut pandang rekan sejawat.</p></div>
-    <div class="jr"><div class="n">3</div><h3>Buka laporan</h3><p>Setelah dua rekan menilai Anda, laporan membandingkan level menurut Anda dan menurut mereka, lengkap dengan blind spot.</p></div>
+    <div class="jr"><div class="n">2</div><h3>Nilai rekan</h3><p>Pilih minimal satu rekan (maksimal dua) di kelompok Anda, lalu nilai kepemimpinan mereka dari sudut pandang rekan sejawat.</p></div>
+    <div class="jr"><div class="n">3</div><h3>Buka laporan</h3><p>Setelah minimal satu rekan menilai Anda, laporan membandingkan level menurut Anda dan menurut mereka, lengkap dengan blind spot.</p></div>
   </div>
 </div></section>
 <section class="band" id="homeLevels" style="padding-top:0"><div class="wrap">
@@ -335,7 +335,7 @@ const CONFIG={
   SUPABASE_ANON_KEY:'sb_publishable_dvo3rTleRQXo68w37D2glQ_4CS0-NZK',
   ADMIN_PIN:'2468'
 };
-const NEED=2, TH=8;
+const NEED=2, MIN_REPORT=1, MIN_GIVE=1, TH=8; // NEED: maks. rekan dinilai/menilai; MIN_REPORT: penilaian minimal agar laporan terbuka; MIN_GIVE: minimal rekan yang wajib dinilai
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const homeHTML=app.innerHTML;
@@ -472,14 +472,14 @@ async function submitPeer(){
 /* ---------- hub ---------- */
 function vHub(){
   const p=me&&P[me];if(!p){saveMe(null);go('home');return}
-  const giv=ratingsBy(me),rec=ratingsFor(me),done=rec.length>=NEED;
+  const giv=ratingsBy(me),rec=ratingsFor(me),done=rec.length>=MIN_REPORT,full=rec.length>=NEED;
   const dots=(n)=>`<div class="dots">${[0,1].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
   app.innerHTML=`<section class="hub-h"><div class="wrap" style="padding-bottom:28px"><span class="pill g">Asesmen diri selesai</span><h1>Halo, ${esc(p.name.split(' ')[0])}.</h1><p>Lanjutkan perjalanan Anda. Halaman ini diperbarui otomatis saat rekan mengirim penilaian.</p></div></section>
   <div class="wrap" style="padding-bottom:70px"><div class="cards">
    <div class="cd"><span class="k">Langkah 1 &middot; Asesmen diri</span><div class="big ok">&#10003;</div><p>Terkirim. Hasilnya akan dibandingkan dengan penilaian rekan di laporan.</p><span class="pill">${esc(p.role||'Peserta')}</span></div>
-   <div class="cd"><span class="k">Langkah 2 &middot; Nilai rekan</span><div class="big">${Math.min(giv.length,NEED)}<small> / ${NEED}</small></div>${dots(giv.length)}<p>${giv.length?'Sudah dinilai: '+giv.map(r=>esc(P[r.target]?.name||'peserta')).join(', '):'Pilih dua rekan dalam kelompok bertiga Anda.'}</p>
-    ${giv.length<NEED?`<button class="btn teal sm" data-go="pick">Pilih rekan untuk dinilai</button>`:`<span class="pill g">Tugas menilai selesai</span>`}</div>
-   <div class="cd"><span class="k">Langkah 3 &middot; Penilaian dari rekan</span><div class="big">${Math.min(rec.length,NEED)}<small> / ${NEED}</small></div>${dots(rec.length)}<p>${done?'Semua penilaian sudah masuk. Laporan Anda siap.':'Menunggu '+(NEED-rec.length)+' rekan lagi menilai Anda.'}</p>
+   <div class="cd"><span class="k">Langkah 2 &middot; Nilai rekan</span><div class="big">${Math.min(giv.length,NEED)}<small> / ${NEED}</small></div>${dots(giv.length)}<p>${giv.length?'Sudah dinilai: '+giv.map(r=>esc(P[r.target]?.name||'peserta')).join(', ')+(giv.length<NEED?'. Anda boleh menilai satu rekan lagi (opsional).':''):'Nilai minimal satu rekan dalam kelompok Anda (maksimal dua).'}</p>
+    ${giv.length>=MIN_GIVE?`<span class="pill g">Tugas menilai selesai</span>`:''}${giv.length<NEED?`<button class="btn ${giv.length>=MIN_GIVE?'ghost':'teal'} sm" data-go="pick">${giv.length?'Nilai rekan lain (opsional)':'Pilih rekan untuk dinilai'}</button>`:''}</div>
+   <div class="cd"><span class="k">Langkah 3 &middot; Penilaian dari rekan</span><div class="big">${Math.min(rec.length,NEED)}<small> / ${NEED}</small></div>${dots(rec.length)}<p>${full?'Semua penilaian sudah masuk. Laporan Anda siap.':done?'Laporan Anda sudah bisa dibuka. Jika rekan kedua menilai, laporan akan diperbarui otomatis.':'Menunggu minimal 1 rekan menilai Anda.'}</p>
     <button class="btn sm" data-go="report" ${done?'':'disabled'}>${done?'Lihat laporan saya':'Laporan terkunci'}</button></div>
   </div></div>`;
 }
@@ -489,7 +489,7 @@ function vPick(){
   if(giv.size>=NEED){go('hub');return}
   const list=Object.values(P).filter(p=>p.id!==me&&!giv.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name));
   app.innerHTML=`<div class="wrap view"><button class="back" data-go="hub">&larr; Kembali</button><h2>Siapa yang akan Anda nilai?</h2>
-  <p class="sub" style="color:var(--mute);margin-top:8px">Hanya peserta yang sudah menyelesaikan asesmen diri yang muncul di sini. Sisa kuota: ${NEED-giv.size} orang.</p>
+  <p class="sub" style="color:var(--mute);margin-top:8px">Hanya peserta yang sudah menyelesaikan asesmen diri yang muncul di sini. ${giv.size>=MIN_GIVE?`Tugas wajib sudah selesai. Anda masih bisa menilai ${NEED-giv.size} rekan lagi (opsional).`:`Nilai minimal ${MIN_GIVE} rekan, maksimal ${NEED}.`}</p>
   <input class="in" id="sq" placeholder="Cari nama" style="max-width:420px;margin-top:18px" value="${esc(vPick.q||'')}">
   <div id="pl"></div></div>`;
   const draw=()=>{const q=($('#sq').value||'').toLowerCase();vPick.q=q;const f=list.filter(p=>p.name.toLowerCase().includes(q)||(p.role||'').toLowerCase().includes(q));
@@ -505,7 +505,7 @@ function stairSVG(a,b){
 }
 function vReport(){
   const p=me&&P[me];if(!p){go('home');return}
-  const rs=ratingsFor(me);if(rs.length<NEED){go('hub');return}
+  const rs=ratingsFor(me);if(rs.length<MIN_REPORT){go('hub');return}
   const sc=counts(p.self),pc=peerCounts(rs),sl=levelOf(sc),pl=levelOf(pc);
   const d=sl.k-pl.k;
   const gapT=d>0?`Anda menilai diri <b>${d} level lebih tinggi</b> daripada pandangan rekan. Ini sinyal untuk mencari bukti nyata di mata orang lain.`:d<0?`Rekan melihat Anda <b>${-d} level lebih tinggi</b> daripada penilaian Anda sendiri. Pengaruh Anda mungkin lebih besar dari yang Anda sadari.`:`Pandangan Anda <b>sejalan</b> dengan pandangan rekan. Kesadaran diri yang baik adalah modal kepemimpinan.`;
@@ -569,7 +569,7 @@ function vAdmin(){
   const dbar=(arr,col)=>LV.map((l,i)=>`<div class="drow"><span>L${l.n} ${esc(l.en)}</span><div class="b"><i style="width:${arr[i]/mx*100}%;background:${col}"></i></div><b>${arr[i]}</b></div>`).join('');
   const lb=r=>`<span class="lvb" style="background:${LV[r.lv-1].c}">${r.lv}</span>`;
   app.innerHTML=`<div class="wrap view"><button class="back" data-go="home">&larr; Kembali</button><h2>Panel fasilitator</h2>
-  <p class="sub" style="color:var(--mute);margin:8px 0 24px">${list.length} peserta &middot; ${R.length} penilaian rekan &middot; ${rows.filter(r=>r.rs.length>=NEED).length} laporan siap. Hanya terlihat oleh pemilik dan editor halaman.</p>
+  <p class="sub" style="color:var(--mute);margin:8px 0 24px">${list.length} peserta &middot; ${R.length} penilaian rekan &middot; ${rows.filter(r=>r.rs.length>=MIN_REPORT).length} laporan siap. Hanya terlihat oleh pemilik dan editor halaman.</p>
   <div class="dist"><div class="fb"><h3 style="margin-bottom:14px">Sebaran level menurut diri sendiri</h3>${dbar(ds,'var(--teal)')}</div><div class="fb"><h3 style="margin-bottom:14px">Sebaran level menurut rekan</h3>${dbar(dp,'var(--green)')}</div></div>
   ${list.length?`<div class="scroll"><table class="tbl stack"><thead><tr><th>Nama</th><th>Jabatan</th><th>Level diri</th><th>Level rekan</th><th>Menilai</th><th>Dinilai</th><th></th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><b>${esc(r.p.name)}</b></td><td>${esc(r.p.role||'')}</td><td>${lb(r.sl)} <small style="color:var(--mute)">${counts(r.p.self).join('/')}</small></td><td>${r.pl?lb(r.pl):'<small style="color:var(--mute)">belum</small>'}</td><td>${r.g}/${NEED}</td><td>${r.rs.length}</td><td><button class="link" data-del="${esc(r.p.id)}">Hapus</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Belum ada peserta.</div>'}
